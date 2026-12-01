@@ -195,7 +195,40 @@ int BPF_PROG(
 
         bpf_ringbuf_submit(sample, 0);
     }
+/*
+     * Update the previous task's state.
+     */
+    prev_state.run_start_ns = 0;
+    prev_state.has_run_start = 0;
+    prev_state.has_wait = 0;
+    prev_state.last_wait_ns = 0;
+    prev_state.priority = prev_priority;
 
+    __u64 old_task_state = BPF_CORE_READ(prev, __state);
+
+    if (old_task_state == 0) {
+        /*
+         * The task remains runnable after being switched out.
+         * It starts waiting for CPU time again.
+         */
+        prev_state.runnable_since_ns = now;
+        prev_state.last_arrival_ns = now;
+        prev_state.has_runnable_timestamp = 1;
+    } else {
+        /*
+         * The task blocked. Its next wake-up will establish
+         * a new runnable timestamp.
+         */
+        prev_state.runnable_since_ns = 0;
+        prev_state.has_runnable_timestamp = 0;
+    }
+
+    bpf_map_update_elem(
+        &task_states,
+        &prev_tid,
+        &prev_state,
+        BPF_ANY
+    );
 
 
 
