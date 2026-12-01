@@ -103,6 +103,99 @@ int BPF_PROG(handle_sched_wakeup_new, struct task_struct *task)
     return record_wakeup(task);
 }
 
+/* -------------------- Hook 2: sched_switch -------------------- */
+
+SEC("raw_tp/sched_switch")
+int BPF_PROG(
+    handle_sched_switch,
+    bool preempt,
+    struct task_struct *prev,
+    struct task_struct *next
+)
+{
+    __u64 now = bpf_ktime_get_ns();
+    __u32 cpu = bpf_get_smp_processor_id();
+
+    __u32 prev_tid = BPF_CORE_READ(prev, pid);
+    __u32 next_tid = BPF_CORE_READ(next, pid);
+
+    __u32 prev_priority = BPF_CORE_READ(prev, prio);
+    __u32 next_priority = BPF_CORE_READ(next, prio);
+
+    /*
+     * PART A:
+     * The previous task is leaving the CPU.
+     * Calculate its completed CPU burst.
+     */
+
+    struct task_state prev_state = {};
+    struct task_state *stored_prev;
+
+    stored_prev = bpf_map_lookup_elem(&task_states, &prev_tid);
+
+    if (stored_prev)
+        prev_state = *stored_prev;
+
+    struct sched_sample *sample;
+
+    sample = bpf_ringbuf_reserve(
+        &events,
+        sizeof(*sample),
+        0
+    );
+
+    if (sample) {
+        __builtin_memset(sample, 0, sizeof(*sample));
+
+        sample->pid = prev_tid;
+        sample->core_id = cpu;
+        sample->priority = prev_priority;
+
+        /* We haven't implemented queue-depth accounting yet. */
+        sample->queue_depth = QUEUE_DEPTH_UNKNOWN;
+
+        if (prev_state.has_runnable_timestamp ||
+            prev_state.last_arrival_ns != 0) {
+            sample->arrival_timestamp_ns =
+                prev_state.last_arrival_ns;
+        }
+
+        if (prev_state.has_wait) {
+            sample->wait_time_ns = prev_state.last_wait_ns;
+            sample->flags |= WAIT_VALID;
+        }
+
+        if (prev_state.has_run_start && now >= prev_state.run_start_ns) {
+            sample->burst_time_ns =
+                now - prev_state.run_start_ns;
+
+            sample->flags |= BURST_VALID;
+        }
+
+        /*
+         * Classify why the previous task stopped running.
+         *
+         * TASK_RUNNING is zero. A non-zero state generally
+         * indicates that the task blocked or slept.
+         */
+        __u64 old_task_state = BPF_CORE_READ(prev, __state);
+
+        if (preempt) {
+            sample->preempt_state = TASK_PREEMPTED;
+        } else if (old_task_state != 0) {
+            sample->preempt_state = TASK_BLOCKED;
+        } else {
+            /*
+             * This means it remained runnable but the switch
+             * was not marked as preemption.
+             * It does NOT prove that it voluntarily yielded.
+             */
+            sample->preempt_state = TASK_RUNNABLE_NONPREEMPT;
+        }
+
+        bpf_ringbuf_submit(sample, 0);
+    }
+
 
 
 
