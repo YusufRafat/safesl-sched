@@ -231,4 +231,48 @@ int BPF_PROG(
     );
 
 
+     /*
+     * PART B:
+     * The next task is starting to run.
+     * Calculate how long it waited in the runnable state.
+     */
+
+    struct task_state next_state = {};
+    struct task_state *stored_next;
+
+    stored_next = bpf_map_lookup_elem(&task_states, &next_tid);
+
+    if (stored_next)
+        next_state = *stored_next;
+
+    if (next_state.has_runnable_timestamp &&
+        now >= next_state.runnable_since_ns) {
+
+        next_state.last_wait_ns =
+            now - next_state.runnable_since_ns;
+
+        next_state.has_wait = 1;
+    } else {
+        next_state.has_wait = 0;
+        next_state.last_wait_ns = 0;
+    }
+
+    next_state.run_start_ns = now;
+    next_state.has_run_start = 1;
+    next_state.priority = next_priority;
+
+    next_state.runnable_since_ns = 0;
+    next_state.has_runnable_timestamp = 0;
+
+    bpf_map_update_elem(
+        &task_states,
+        &next_tid,
+        &next_state,
+        BPF_ANY
+    );
+
+    return 0;
+}
+
+
 
