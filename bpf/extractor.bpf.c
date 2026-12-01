@@ -3,6 +3,25 @@
 #include <bpf/bpf_tracing.h>
 #include <bpf/bpf_core_read.h>
 #include <linux/bpf.h>
+char LICENSE[] SEC("license") = "GPL";
+
+/* -------------------- Configuration -------------------- */
+
+#define QUEUE_DEPTH_UNKNOWN 0xFFFFFFFF
+
+enum preempt_state {
+    TASK_BLOCKED = 0,
+    TASK_PREEMPTED = 1,
+    TASK_RUNNABLE_NONPREEMPT = 2,
+    TASK_STATE_UNKNOWN = 3,
+};
+
+/* Flags tell userspace which measurements are valid. */
+enum sample_flags {
+    WAIT_VALID       = 1 << 0,
+    BURST_VALID      = 1 << 1,
+    QUEUE_DEPTH_VALID = 1 << 2,
+};
 
 struct task_state {
     __u64 runnable_since_ns;
@@ -270,6 +289,18 @@ int BPF_PROG(
         &next_state,
         BPF_ANY
     );
+
+    return 0;
+}
+
+/* -------------------- Cleanup: task exit -------------------- */
+
+SEC("raw_tp/sched_process_exit")
+int BPF_PROG(handle_sched_process_exit, struct task_struct *task)
+{
+    __u32 tid = BPF_CORE_READ(task, pid);
+
+    bpf_map_delete_elem(&task_states, &tid);
 
     return 0;
 }
