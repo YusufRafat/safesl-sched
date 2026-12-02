@@ -1,0 +1,40 @@
+CLANG ?= clang
+CC ?= gcc
+BPFTOOL ?= bpftool
+
+ARCH := $(shell uname -m)
+BPF_ARCH := x86
+
+ifeq ($(ARCH),aarch64)
+    BPF_ARCH := arm64
+endif
+
+CFLAGS := -g -O2
+BPF_CFLAGS := -target bpf -D__TARGET_ARCH_$(BPF_ARCH) -O2 -g
+
+LIBBPF_CFLAGS := $(shell pkg-config --cflags libbpf)
+LIBBPF_LIBS := $(shell pkg-config --libs libbpf)
+
+all: scheduler
+
+scheduler.bpf.o: src/scheduler.bpf.c vmlinux.h src/shared.h
+	$(CLANG) $(BPF_CFLAGS) \
+		-I. -Isrc \
+		-c src/scheduler.bpf.c \
+		-o scheduler.bpf.o
+
+scheduler.skel.h: scheduler.bpf.o
+	$(BPFTOOL) gen skeleton scheduler.bpf.o > scheduler.skel.h
+
+scheduler: src/main.c src/shared.h scheduler.skel.h
+	$(CC) $(CFLAGS) \
+		-Isrc \
+		$(LIBBPF_CFLAGS) \
+		src/main.c \
+		-o scheduler \
+		$(LIBBPF_LIBS)
+
+clean:
+	rm -f scheduler scheduler.bpf.o scheduler.skel.h
+
+.PHONY: all clean
