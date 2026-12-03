@@ -15,26 +15,26 @@ BPF_CFLAGS := -target bpf -D__TARGET_ARCH_$(BPF_ARCH) -O2 -g
 LIBBPF_CFLAGS := $(shell pkg-config --cflags libbpf)
 LIBBPF_LIBS := $(shell pkg-config --libs libbpf)
 
-all: scheduler
+all: extractor
 
-scheduler.bpf.o: src/scheduler.bpf.c vmlinux.h src/shared.h
+extractor.bpf.o: src/extractor.bpf.c vmlinux.h src/shared.h
 	$(CLANG) $(BPF_CFLAGS) \
 		-I. -Isrc \
-		-c src/scheduler.bpf.c \
-		-o scheduler.bpf.o
+		-c src/extractor.bpf.c \
+		-o extractor.bpf.o
 
-scheduler.skel.h: scheduler.bpf.o
-	$(BPFTOOL) gen skeleton scheduler.bpf.o > scheduler.skel.h
+extractor.skel.h: extractor.bpf.o
+	$(BPFTOOL) gen skeleton extractor.bpf.o > extractor.skel.h
 
-scheduler: src/main.c src/shared.h scheduler.skel.h
+extractor: src/main.c src/shared.h extractor.skel.h
 	$(CC) $(CFLAGS) \
 		-Isrc \
 		$(LIBBPF_CFLAGS) \
 		src/main.c \
-		-o scheduler \
+		-o extractor \
 		$(LIBBPF_LIBS)
 
 clean:
-	rm -f scheduler scheduler.bpf.o scheduler.skel.h
+	rm -f extractor extractor.bpf.o extractor.skel.h
 
 .PHONY: all clean

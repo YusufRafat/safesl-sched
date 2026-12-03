@@ -7,7 +7,7 @@
 
 #include <bpf/libbpf.h>
 
-#include "scheduler.skel.h"
+#include "extractor.skel.h"
 #include "shared.h"
 
 static volatile sig_atomic_t exiting = 0;
