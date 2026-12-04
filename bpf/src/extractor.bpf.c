@@ -10,19 +10,6 @@ char LICENSE[] SEC("license") = "GPL";
 
 #define QUEUE_DEPTH_UNKNOWN 0xFFFFFFFF
 
-enum preempt_state {
-    TASK_BLOCKED = 0,
-    TASK_PREEMPTED = 1,
-    TASK_RUNNABLE_NONPREEMPT = 2,
-    TASK_STATE_UNKNOWN = 3,
-};
-
-/* Flags tell userspace which measurements are valid. */
-enum sample_flags {
-    WAIT_VALID       = 1 << 0,
-    BURST_VALID      = 1 << 1,
-    QUEUE_DEPTH_VALID = 1 << 2,
-};
 
 struct task_state {
     __u64 runnable_since_ns;
@@ -38,19 +25,19 @@ struct task_state {
 };
 
 
-struct sched_sample {
-    __u32 pid;          
-    __u32 core_id;
-    __u32 queue_depth;
-    __u32 priority;
+// struct sched_sample {
+//     __u32 pid;          
+//     __u32 core_id;
+//     __u32 queue_depth;
+//     __u32 priority;
 
-    __u64 arrival_timestamp_ns;
-    __u64 wait_time_ns;
-    __u64 burst_time_ns;
+//     __u64 arrival_timestamp_ns;
+//     __u64 wait_time_ns;
+//     __u64 burst_time_ns;
 
-    __u8 preempt_state;
-    __u8 flags;
-};
+//     __u8 preempt_state;
+//     __u8 flags;
+// };
 
 
 /* Internal state indexed by TID. */
