@@ -8,6 +8,14 @@ enum preempt_state {
     PREEMPT_STATE_NONPREEMPTED_RUNNABLE = 3
 };
 
+
+/* Flags tell userspace which measurements are valid. */
+enum sample_flags {
+    WAIT_VALID       = 1 << 0,
+    BURST_VALID      = 1 << 1,
+    QUEUE_DEPTH_VALID = 1 << 2,
+};
+
 struct sched_sample {
     unsigned int pid;
     int core_id;

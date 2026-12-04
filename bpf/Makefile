@@ -10,7 +10,8 @@ ifeq ($(ARCH),aarch64)
 endif
 
 CFLAGS := -g -O2
-BPF_CFLAGS := -target bpf -D__TARGET_ARCH_$(BPF_ARCH) -O2 -g
+BPF_CFLAGS := -target bpf -D__TARGET_ARCH_$(BPF_ARCH) -O2 -g \
+    -I/usr/include/$(shell $(CC) -print-multiarch)
 
 LIBBPF_CFLAGS := $(shell pkg-config --cflags libbpf)
 LIBBPF_LIBS := $(shell pkg-config --libs libbpf)
