@@ -29,12 +29,11 @@ extractor.skel.h: extractor.bpf.o
 
 extractor: src/main.c src/shared.h extractor.skel.h
 	$(CC) $(CFLAGS) \
-		-Isrc \
+		-I. -Isrc \
 		$(LIBBPF_CFLAGS) \
 		src/main.c \
 		-o extractor \
 		$(LIBBPF_LIBS)
-
 clean:
 	rm -f extractor extractor.bpf.o extractor.skel.h
 

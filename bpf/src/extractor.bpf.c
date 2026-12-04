@@ -3,12 +3,12 @@
 #include <bpf/bpf_helpers.h>
 #include <bpf/bpf_core_read.h>
 #include <bpf/bpf_tracing.h>
-#include <linux/bpf.h>
+// #include <linux/bpf.h>
 char LICENSE[] SEC("license") = "GPL";
 
 /* -------------------- Configuration -------------------- */
 
-#define QUEUE_DEPTH_UNKNOWN 0xFFFFFFFF
+
 
 
 struct task_state {
@@ -187,19 +187,13 @@ int BPF_PROG(
          */
         __u64 old_task_state = BPF_CORE_READ(prev, __state);
 
-        if (preempt) {
-            sample->preempt_state = TASK_PREEMPTED;
-        } else if (old_task_state != 0) {
-            sample->preempt_state = TASK_BLOCKED;
-        } else {
-            /*
-             * This means it remained runnable but the switch
-             * was not marked as preemption.
-             * It does NOT prove that it voluntarily yielded.
-             */
-            sample->preempt_state = TASK_RUNNABLE_NONPREEMPT;
-        }
-
+       if (preempt) {
+    sample->preempt_state = PREEMPT_STATE_PREEMPTED;
+} else if (old_task_state != 0) {
+    sample->preempt_state = PREEMPT_STATE_BLOCKED;
+} else {
+    sample->preempt_state = PREEMPT_STATE_NONPREEMPTED_RUNNABLE;
+}
         bpf_ringbuf_submit(sample, 0);
     }
 /*

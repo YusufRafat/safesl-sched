@@ -21,13 +21,13 @@ static void handle_signal(int signal)
 static const char *get_preempt_name(unsigned char state)
 {
     switch (state) {
-        case TASK_BLOCKED:
+        case PREEMPT_STATE_BLOCKED:
             return "BLOCKED";
 
-        case TASK_PREEMPTED:
+        case PREEMPT_STATE_PREEMPTED:
             return "PREEMPTED";
 
-        case TASK_RUNNABLE_NONPREEMPT:
+        case PREEMPT_STATE_NONPREEMPTED_RUNNABLE:
             return "RUNNABLE_NONPREEMPT";
 
         default:
@@ -82,7 +82,7 @@ static int handle_event(
 
 int main(void)
 {
-    struct scheduler_bpf *skel;
+    struct extractor_bpf *skel;
     struct ring_buffer *rb = NULL;
 
     int err = 0;
@@ -114,7 +114,7 @@ int main(void)
     fflush(csv_file);
 
     /* Open BPF skeleton. */
-    skel = scheduler_bpf__open();
+    skel = extractor_bpf__open();
 
     if (!skel) {
         fprintf(stderr, "Failed to open BPF skeleton\n");
@@ -123,7 +123,7 @@ int main(void)
     }
 
     /* Load BPF program. */
-    err = scheduler_bpf__load(skel);
+    err = extractor_bpf__load(skel);
 
     if (err) {
         fprintf(stderr, "Failed to load BPF program: %d\n", err);
@@ -131,7 +131,7 @@ int main(void)
     }
 
     /* Attach scheduler hooks. */
-    err = scheduler_bpf__attach(skel);
+    err = extractor_bpf__attach(skel);
 
     if (err) {
         fprintf(stderr, "Failed to attach BPF programs: %d\n", err);
@@ -173,7 +173,7 @@ int main(void)
     printf("\nStopping collector...\n");
 
     ring_buffer__free(rb);
-    scheduler_bpf__destroy(skel);
+    extractor_bpf__destroy(skel);
     fclose(csv_file);
 
     printf("CSV saved: scheduler_data.csv\n");
@@ -181,7 +181,7 @@ int main(void)
     return err < 0 ? 1 : 0;
 
 cleanup_skel:
-    scheduler_bpf__destroy(skel);
+    extractor_bpf__destroy(skel);
 
 cleanup_file:
     fclose(csv_file);

@@ -7,13 +7,12 @@ enum preempt_state {
     PREEMPT_STATE_BLOCKED = 2,
     PREEMPT_STATE_NONPREEMPTED_RUNNABLE = 3
 };
-
-
+#define QUEUE_DEPTH_UNKNOWN 0xFFFFFFFF
 /* Flags tell userspace which measurements are valid. */
 enum sample_flags {
-    WAIT_VALID       = 1 << 0,
-    BURST_VALID      = 1 << 1,
-    QUEUE_DEPTH_VALID = 1 << 2,
+    WAIT_VALID        = 1U << 0,
+    BURST_VALID       = 1U << 1,
+    QUEUE_DEPTH_VALID = 1U << 2
 };
 
 struct sched_sample {
@@ -27,7 +26,7 @@ struct sched_sample {
     unsigned long long burst_time_ns;
 
     unsigned int preempt_state;
-    unsigned int wait_valid;
+    unsigned int flags;
 
     unsigned int prev_state_raw;
     unsigned int reserved;
