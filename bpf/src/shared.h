@@ -21,6 +21,7 @@ struct sched_sample {
     int queue_depth;
     int priority;
 
+    unsigned long long event_timestamp_ns;
     unsigned long long arrival_timestamp_ns;
     unsigned long long wait_time_ns;
     unsigned long long burst_time_ns;
