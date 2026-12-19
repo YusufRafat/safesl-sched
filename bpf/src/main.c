@@ -1,3 +1,4 @@
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <signal.h>
@@ -50,6 +51,9 @@ static int handle_event(
         ? -1
         : (int)event->queue_depth;
 
+    /*
+     * Write one CSV row for every received event.
+     */
     fprintf(
         csv_file,
         "%u,%u,%d,%u,%llu,%llu,%llu,%s,%u\n",
@@ -67,6 +71,10 @@ static int handle_event(
         event->flags
     );
 
+    /*
+     * Flush so recent samples are saved even if
+     * the program is interrupted.
+     */
     fflush(csv_file);
 
     return 0;
@@ -82,6 +90,10 @@ int main(void)
     signal(SIGINT, handle_signal);
     signal(SIGTERM, handle_signal);
 
+    /*
+     * Open CSV file.
+     * "w" creates a new file or overwrites an existing one.
+     */
     csv_file = fopen("scheduler_data.csv", "w");
 
     if (!csv_file) {
@@ -89,6 +101,9 @@ int main(void)
         return 1;
     }
 
+    /*
+     * Write CSV header.
+     */
     fprintf(
         csv_file,
         "pid,core_id,queue_depth,priority,"
@@ -98,6 +113,7 @@ int main(void)
 
     fflush(csv_file);
 
+    /* Open BPF skeleton. */
     skel = extractor_bpf__open();
 
     if (!skel) {
@@ -106,6 +122,7 @@ int main(void)
         goto cleanup_file;
     }
 
+    /* Load BPF program. */
     err = extractor_bpf__load(skel);
 
     if (err) {
@@ -113,6 +130,7 @@ int main(void)
         goto cleanup_skel;
     }
 
+    /* Attach scheduler hooks. */
     err = extractor_bpf__attach(skel);
 
     if (err) {
@@ -120,6 +138,7 @@ int main(void)
         goto cleanup_skel;
     }
 
+    /* Create ring-buffer reader. */
     rb = ring_buffer__new(
         bpf_map__fd(skel->maps.events),
         handle_event,

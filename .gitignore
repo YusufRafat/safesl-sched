@@ -8,3 +8,4 @@ vmlinux.h
 *.pth
 .venv/
 __pycache__/
+bpf/extractor
