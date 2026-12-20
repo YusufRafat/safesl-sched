@@ -11,3 +11,8 @@ __pycache__/
 bpf/extractor
 *scheduler/safesl_loader
 scheduler/safesl_sched.bpf.o
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.mypy_cache/
