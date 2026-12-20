@@ -9,3 +9,5 @@ vmlinux.h
 .venv/
 __pycache__/
 bpf/extractor
+*scheduler/safesl_loader
+scheduler/safesl_sched.bpf.o
